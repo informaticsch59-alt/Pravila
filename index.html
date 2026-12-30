@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>КиберКвест — Миссия «Не спалить компьютер» · 6 класс</title>
+<style>
+  :root{
+    --bg:#05070f;
+    --neon:#4fc3f7;
+    --neon2:#b388ff;
+    --glass:rgba(12,18,38,.55);
+    --glass-brd:rgba(120,180,255,.35);
+    --ok:#39d98a;
+    --bad:#ff5d6c;
+    --warn:#ffb43c;
+    --txt:#eaf3ff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; padding:0; overflow:hidden; background:var(--bg); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; color:var(--txt);}
+
+  /* ═══════════ ФОНОВОЕ ИЗОБРАЖЕНИЕ (fon1.png) ═══════════ */
+  .cyber-bg-container{
+    position:fixed; inset:0;
+    z-index:0;
+    overflow:hidden;
+    background:#0a192f;
+    pointer-events:none;
+  }
+  .cyber-image{
+    position:absolute; inset:0;
+    background:#0a192f url('fon1.png') center/cover no-repeat;
+    pointer-events:none;
+  }
+
+  /* ═══════════ ВИДЕО-СЛОЙ РЕАКЦИЙ ═══════════ */
+  .video-layer{
+    position:fixed; inset:0;
+    z-index:1;
+    background:transparent;
+    pointer-events:none;
+  }
+  .video-layer video{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    opacity:0;
+    transition:opacity .45s ease;
+    pointer-events:none;
+  }
+  .video-layer video.active{opacity:1;}
+
+  /* Виньетка лежит НАД видео и НАД фоном — затенения одинаковые */
+  .vignette{
+    position:fixed; inset:0;
+    z-index:2; pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 75% 45%, transparent 35%, rgba(3,6,15,.55) 100%),
+      linear-gradient(90deg, rgba(3,6,15,.72) 0%, rgba(3,6,15,.30) 38%, rgba(3,6,15,0) 62%);
+  }
+
+  /* ---------- Интерфейс ---------- */
+  .ui{position:fixed; inset:0; z-index:5; pointer-events:none; display:flex; flex-direction:column;}
+  .ui > *{pointer-events:auto;}
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:18px clamp(14px,3vw,40px) 0;
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex; align-items:center; gap:12px;
+    background:var(--glass); border:1px solid var(--glass-brd);
+    border-radius:16px; padding:10px 18px;
+    backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%);
+    box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    min-width:0;
+  }
+  .brand .dot{
+    width:11px; height:11px; border-radius:50%; flex:0 0 auto;
+    background:radial-gradient(circle at 30% 30%, #9be7ff, var(--neon));
+    box-shadow:0 0 14px var(--neon), 0 0 34px rgba(79,195,247,.6);
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.65}}
+  .brand h1{
+    margin:0; font-size:clamp(13px,1.6vw,20px); font-weight:700; letter-spacing:.4px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    background:linear-gradient(90deg,#d8f4ff,#9fd0ff 40%,#c9b0ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand .sub{font-size:11px; color:#8fb4d8; letter-spacing:.6px; text-transform:uppercase;}
+
+  .top-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+
+  .progress-wrap{
+    display:flex; align-items:center; gap:10px;
+    background:var(--glass); border:1px solid var(--glass-brd);
+    border-radius:14px; padding:9px 16px; backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 10px 40px rgba(0,0,0,.45);
+    opacity:0; transition:opacity .35s; font-size:13px; color:#a9c8e8;
+  }
+  .progress-wrap.show{opacity:1;}
+  .progress-track{width:120px; height:6px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden;}
+  .progress-fill{height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,var(--neon),var(--neon2)); transition:width .4s ease; box-shadow:0 0 12px var(--neon);}
+
+  .timer-chip{
+    display:flex; align-items:center; gap:8px;
+    background:var(--glass); border:1px solid var(--glass-brd);
+    border-radius:14px; padding:9px 16px;
+    backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%);
+    box-shadow:0 10px 40px rgba(0,0,0,.45);
+    opacity:0; transition:opacity .35s, background .3s, border-color .3s, color .3s, box-shadow .3s;
+    font-size:14px; font-weight:800; color:#bfe0ff;
+    font-variant-numeric:tabular-nums; letter-spacing:1.2px;
+    will-change:transform;
+  }
+  .timer-chip.show{opacity:1;}
+  .timer-chip .timer-ico{font-size:15px; filter:drop-shadow(0 0 6px rgba(120,200,255,.6));}
+  .timer-chip.warning{
+    background:rgba(255,180,60,.16);
+    border-color:rgba(255,180,60,.60);
+    color:#ffd27a;
+    box-shadow:0 10px 40px rgba(0,0,0,.45), 0 0 26px rgba(255,180,60,.35);
+    animation:tickPulse 1s ease-in-out infinite;
+  }
+  .timer-chip.critical{
+    background:rgba(255,93,108,.20);
+    border-color:rgba(255,93,108,.75);
+    color:#ff98a2;
+    box-shadow:0 10px 40px rgba(0,0,0,.45), 0 0 32px rgba(255,93,108,.55);
+    animation:tickPulse .55s ease-in-out infinite;
+  }
+  @keyframes tickPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+
+  /* ---------- Титульный экран ---------- */
+  #screenTitle{
+    position:fixed; inset:0; z-index:20;
+    display:flex; align-items:center; justify-content:flex-start;
+    padding:clamp(16px,4vw,64px);
+    transition:opacity .6s ease, visibility .6s ease;
+  }
+  #screenTitle.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+
+  .title-card{
+    max-width:min(660px,92vw);
+    background:linear-gradient(160deg, rgba(20,30,60,.72), rgba(10,15,32,.62));
+    border:1px solid var(--glass-brd);
+    border-radius:26px; padding:clamp(22px,3.4vw,44px);
+    backdrop-filter:blur(18px) saturate(150%); -webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.10), 0 0 60px rgba(79,195,247,.12);
+    animation:rise .8s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(26px)}to{opacity:1; transform:none}}
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:11.5px; letter-spacing:2.2px; text-transform:uppercase; color:#84d4ff;
+    border:1px solid rgba(79,195,247,.35); border-radius:99px;
+    padding:6px 14px; margin-bottom:18px;
+    background:rgba(79,195,247,.08);
+  }
+  .title-card h2{
+    margin:0 0 10px; font-size:clamp(26px,4.4vw,52px); line-height:1.06; letter-spacing:-.5px;
+    background:linear-gradient(95deg,#ffffff,#a8dcff 45%,#c9b0ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 60px rgba(120,190,255,.25);
+  }
+  .title-card h2 span{display:block; font-size:clamp(15px,2vw,22px); letter-spacing:.5px; margin-top:10px; -webkit-text-fill-color:#9db9d6; color:#9db9d6; font-weight:500;}
+  .title-card p{color:#9fb9d4; font-size:clamp(13px,1.4vw,15.5px); line-height:1.6; margin:0 0 26px;}
+
+  .btn{
+    appearance:none; border:none; cursor:pointer; font-family:inherit;
+    border-radius:14px; padding:15px 34px; font-size:16px; font-weight:700; letter-spacing:.5px;
+    color:#04101e; background:linear-gradient(120deg,#7fe0ff,#4fc3f7 45%,#b388ff);
+    box-shadow:0 14px 40px rgba(79,195,247,.38), 0 0 0 1px rgba(255,255,255,.18) inset;
+    transition:transform .18s ease, box-shadow .25s ease, filter .2s;
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 20px 50px rgba(79,195,247,.5); filter:brightness(1.06);}
+  .btn:active{transform:translateY(0) scale(.985);}
+  .btn.ghost{
+    background:rgba(255,255,255,.06); color:#d6ecff;
+    border:1px solid rgba(140,200,255,.35); box-shadow:none;
+  }
+  .btn.ghost:hover{background:rgba(255,255,255,.12);}
+
+  /* ---------- Панель вопроса ---------- */
+  #screenQuiz{
+    position:fixed; left:0; bottom:0; z-index:10;
+    width:clamp(340px, 40vw, 620px);
+    max-width:calc(100vw - 24px);
+    padding:0 0 clamp(14px,2.2vh,30px) clamp(14px,2.4vw,38px);
+    display:none;
+  }
+  #screenQuiz.show{display:block;}
+
+  .quiz-panel{
+    position:relative;
+    background:
+      linear-gradient(165deg, rgba(8,18,34,.88), rgba(6,10,22,.82)),
+      repeating-linear-gradient(0deg, rgba(79,195,247,.05) 0px, rgba(79,195,247,.05) 1px, transparent 1px, transparent 4px);
+    border:1px solid rgba(79,195,247,.45);
+    border-radius:20px;
+    padding:clamp(16px,2vw,26px);
+    backdrop-filter:blur(20px) saturate(160%); -webkit-backdrop-filter:blur(20px) saturate(160%);
+    box-shadow:
+      0 26px 80px rgba(0,0,0,.62),
+      inset 0 1px 0 rgba(255,255,255,.09),
+      0 0 50px rgba(79,195,247,.18),
+      0 0 120px rgba(120,80,255,.10);
+    animation:slideUp .5s cubic-bezier(.2,.8,.2,1) both;
+    overflow:hidden;
+  }
+  .quiz-panel::before,
+  .quiz-panel::after{
+    content:""; position:absolute; width:18px; height:18px; pointer-events:none;
+    border:2px solid rgba(79,195,247,.75);
+    filter:drop-shadow(0 0 6px rgba(79,195,247,.7));
+  }
+  .quiz-panel::before{top:8px; left:8px; border-right:none; border-bottom:none; border-top-left-radius:6px;}
+  .quiz-panel::after{bottom:8px; right:8px; border-left:none; border-top:none; border-bottom-right-radius:6px;}
+
+  .q-termbar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-bottom:12px;
+    font-family:"Consolas","SF Mono",ui-monospace,Menlo,monospace;
+    font-size:11px; letter-spacing:1.6px; text-transform:uppercase;
+    color:#7fe0ff;
+  }
+  .q-termbar .dots{display:flex; gap:6px;}
+  .q-termbar .dots i{width:8px; height:8px; border-radius:50%; display:block;}
+  .q-termbar .dots i:nth-child(1){background:#ff5d6c; box-shadow:0 0 8px rgba(255,93,108,.8);}
+  .q-termbar .dots i:nth-child(2){background:#ffb43c; box-shadow:0 0 8px rgba(255,180,60,.8);}
+  .q-termbar .dots i:nth-child(3){background:#39d98a; box-shadow:0 0 8px rgba(57,217,138,.8);}
+  .q-termbar .mission{color:#9fd8ff; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  .q-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;}
+  .q-count{
+    font-family:"Consolas","SF Mono",ui-monospace,Menlo,monospace;
+    font-size:11.5px; letter-spacing:1.8px; text-transform:uppercase; color:#79c8ff; font-weight:700;
+  }
+  .q-badge{
+    font-size:11px; color:#bfe0ff; background:rgba(79,195,247,.12);
+    border:1px solid rgba(79,195,247,.45); border-radius:99px; padding:4px 11px;
+    letter-spacing:.5px;
+    box-shadow:0 0 14px rgba(79,195,247,.18) inset;
+  }
+  .q-badge.multi{
+    color:#ffd27a; background:rgba(255,180,60,.12);
+    border-color:rgba(255,180,60,.55);
+    box-shadow:0 0 14px rgba(255,180,60,.18) inset;
+  }
+
+  .q-text{
+    font-size:clamp(14.5px,1.35vw,18px); line-height:1.45; font-weight:600;
+    margin:0 0 16px; color:#f0f7ff;
+    min-height:2.9em;
+    padding-left:12px;
+    border-left:3px solid rgba(79,195,247,.65);
+    text-shadow:0 0 22px rgba(79,195,247,.18);
+  }
+  .q-text::before{
+    content:"▸ ";
+    color:#4fc3f7;
+    font-family:"Consolas","SF Mono",ui-monospace,monospace;
+    text-shadow:0 0 10px rgba(79,195,247,.8);
+  }
+
+  .answers{display:flex; flex-direction:column; gap:9px;}
+
+  .answer{
+    position:relative; display:flex; align-items:center; gap:12px;
+    width:100%; text-align:left; cursor:pointer;
+    background:rgba(8,20,38,.72);
+    border:1px solid rgba(79,195,247,.28);
+    border-radius:11px; padding:12px 14px;
+    color:#dceeff; font-family:inherit; font-size:clamp(13px,1.15vw,15px); line-height:1.35;
+    transition:background .18s, border-color .18s, transform .14s, box-shadow .22s, opacity .2s;
+    overflow:hidden;
+  }
+  .answer::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,var(--neon),var(--neon2));
+    opacity:.55; transition:opacity .2s, width .2s;
+  }
+  .answer:hover:not(:disabled){
+    background:rgba(79,195,247,.14);
+    border-color:rgba(79,195,247,.75);
+    transform:translateX(3px);
+    box-shadow:0 8px 26px rgba(79,195,247,.22), 0 0 22px rgba(79,195,247,.18) inset;
+  }
+  .answer:hover:not(:disabled)::before{opacity:1; width:4px;}
+  .answer:disabled{cursor:default;}
+
+  .answer .key{
+    flex:0 0 auto; width:28px; height:28px; border-radius:8px;
+    display:grid; place-items:center;
+    font-family:"Consolas","SF Mono",ui-monospace,monospace;
+    font-size:12.5px; font-weight:800;
+    background:rgba(79,195,247,.14); color:#9fd8ff;
+    border:1px solid rgba(79,195,247,.35);
+    transition:background .2s, color .2s, box-shadow .2s, border-color .2s;
+    box-shadow:0 0 12px rgba(79,195,247,.18) inset;
+  }
+
+  .answer.multi-mode .key{
+    border-radius:6px;
+    background:rgba(8,20,38,.9);
+    color:#04101e;
+    border:1.5px solid rgba(79,195,247,.55);
+    box-shadow:none;
+    font-size:15px;
+    font-weight:900;
+  }
+  .answer.multi-mode.selected{
+    background:rgba(79,195,247,.18);
+    border-color:rgba(79,195,247,.85);
+    box-shadow:0 0 0 1px rgba(79,195,247,.45) inset, 0 8px 26px rgba(79,195,247,.22);
+  }
+  .answer.multi-mode.selected .key{
+    background:rgba(79,195,247,.95);
+    border-color:transparent;
+    color:#04101e;
+    box-shadow:0 0 16px rgba(79,195,247,.75), 0 0 0 1px rgba(255,255,255,.25) inset;
+  }
+
+  .answer.correct{
+    background:rgba(57,217,138,.20); border-color:rgba(57,217,138,.85);
+    box-shadow:0 0 0 1px rgba(57,217,138,.5) inset, 0 10px 34px rgba(57,217,138,.30);
+    animation:okPop .45s ease;
+  }
+  .answer.correct::before{background:linear-gradient(180deg,#39d98a,#9be7b8); opacity:1;}
+  .answer.correct .key{
+    background:rgba(57,217,138,.9); color:#04220f; border-color:transparent;
+    box-shadow:0 0 14px rgba(57,217,138,.7);
+  }
+
+  .answer.wrong{
+    background:rgba(255,93,108,.18); border-color:rgba(255,93,108,.85);
+    box-shadow:0 0 0 1px rgba(255,93,108,.45) inset, 0 10px 34px rgba(255,93,108,.25);
+    animation:badShake .42s ease;
+  }
+  .answer.wrong::before{background:linear-gradient(180deg,#ff5d6c,#ff98a2); opacity:1;}
+  .answer.wrong .key{
+    background:rgba(255,93,108,.9); color:#2b0409; border-color:transparent;
+    box-shadow:0 0 14px rgba(255,93,108,.7);
+  }
+
+  .answer.missed{
+    border-color:rgba(255,180,60,.85);
+    box-shadow:0 0 0 1px rgba(255,180,60,.45) inset, 0 10px 34px rgba(255,180,60,.22);
+  }
+  .answer.missed::before{background:linear-gradient(180deg,#ffb43c,#ffd27a); opacity:1;}
+  .answer.missed .key{
+    background:rgba(255,180,60,.9); color:#2b1a04; border-color:transparent;
+    box-shadow:0 0 14px rgba(255,180,60,.7);
+  }
+
+  @keyframes okPop{0%{transform:scale(1)}45%{transform:scale(1.028)}100%{transform:scale(1)}}
+  @keyframes badShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+  .check-row{
+    display:none;
+    margin-top:12px;
+    flex-direction:column;
+    gap:8px;
+  }
+  .check-row.show{display:flex;}
+  .btn-check{
+    appearance:none; border:none; cursor:pointer; font-family:inherit;
+    width:100%;
+    border-radius:12px; padding:13px 20px;
+    font-size:14.5px; font-weight:800; letter-spacing:.6px;
+    color:#04101e;
+    background:linear-gradient(120deg,#7fe0ff,#4fc3f7 45%,#b388ff);
+    box-shadow:0 12px 34px rgba(79,195,247,.35), 0 0 0 1px rgba(255,255,255,.18) inset;
+    transition:transform .16s ease, box-shadow .22s ease, filter .2s, opacity .2s;
+  }
+  .btn-check:hover:not(:disabled){transform:translateY(-2px); box-shadow:0 18px 44px rgba(79,195,247,.5); filter:brightness(1.06);}
+  .btn-check:active:not(:disabled){transform:translateY(0) scale(.985);}
+  .btn-check:disabled{
+    opacity:.45; cursor:not-allowed; filter:grayscale(.35);
+    box-shadow:none;
+  }
+
+  .multi-hint{
+    font-family:"Consolas","SF Mono",ui-monospace,monospace;
+    font-size:11px; letter-spacing:1.2px; text-transform:uppercase;
+    color:#ffd27a; opacity:.85; text-align:center;
+  }
+  .multi-hint b{color:#fff; font-weight:800;}
+
+  .msg{
+    margin-top:11px; border-radius:11px; padding:11px 14px;
+    font-family:"Consolas","SF Mono",ui-monospace,monospace;
+    font-size:13px; font-weight:700; letter-spacing:.4px;
+    display:none; align-items:center; gap:9px;
+    background:rgba(255,93,108,.16); border:1px solid rgba(255,93,108,.6);
+    color:#ffc6cc; animation:rise .3s ease both;
+    box-shadow:0 0 24px rgba(255,93,108,.22) inset;
+  }
+  .msg.show{display:flex;}
+  .msg .ico{font-size:16px; filter:drop-shadow(0 0 6px rgba(255,93,108,.8));}
+
+  .msg.ok{
+    background:rgba(57,217,138,.16); border-color:rgba(57,217,138,.6);
+    color:#b9f5d6; box-shadow:0 0 24px rgba(57,217,138,.22) inset;
+  }
+  .msg.ok .ico{filter:drop-shadow(0 0 6px rgba(57,217,138,.8));}
+
+  @keyframes slideUp{from{opacity:0; transform:translateY(22px)}to{opacity:1; transform:none}}
+
+  /* ---------- Финал ---------- */
+  #screenFinal{
+    position:fixed; inset:0; z-index:30; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:radial-gradient(circle at 50% 40%, rgba(20,30,64,.55), rgba(3,6,15,.82));
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  #screenFinal.show{display:flex;}
+
+  .final-card{
+    width:min(680px,94vw); text-align:center;
+    background:linear-gradient(160deg, rgba(22,32,64,.86), rgba(10,15,32,.80));
+    border:1px solid rgba(150,190,255,.40);
+    border-radius:28px; padding:clamp(26px,4vw,52px);
+    box-shadow:0 40px 120px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.10), 0 0 90px rgba(120,80,255,.20);
+    animation:rise .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .final-card .trophy{
+    font-size:clamp(44px,7vw,70px); line-height:1; margin-bottom:14px;
+    filter:drop-shadow(0 0 26px rgba(255,215,100,.55));
+    animation:float 3s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .final-card h2{
+    margin:0 0 12px; font-size:clamp(24px,3.6vw,40px); letter-spacing:-.5px;
+    background:linear-gradient(95deg,#ffffff,#a8dcff 45%,#d8b8ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .final-card p{color:#a9c4de; font-size:clamp(14px,1.6vw,17px); margin:0 0 8px;}
+  .score-line{
+    display:flex; align-items:baseline; justify-content:center; gap:10px;
+    margin:26px 0 30px;
+  }
+  .score-num{
+    font-size:clamp(52px,9vw,86px); font-weight:900; letter-spacing:-3px; line-height:1;
+    background:linear-gradient(180deg,#ffffff,#7fe0ff 55%,#b388ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 34px rgba(79,195,247,.55));
+  }
+  .score-of{font-size:clamp(20px,3vw,30px); color:#7ea6cc; font-weight:700;}
+
+  .final-actions{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+
+  /* ---------- Диагностика фона ---------- */
+  #bgWarning{
+    position:fixed; right:8px; bottom:8px; z-index:100;
+    display:none;
+    font-family:"Consolas","SF Mono",ui-monospace,monospace;
+    font-size:11px; line-height:1.3;
+    color:#ffd27a; background:rgba(0,0,0,.55);
+    border:1px solid rgba(255,180,60,.5);
+    border-radius:6px; padding:5px 8px;
+    pointer-events:none;
+    max-width:260px;
+  }
+  #bgWarning.show{display:block;}
+
+  /* ---------- Адаптив ---------- */
+  @media (max-width: 900px){
+    #screenQuiz{width:min(480px, 94vw);}
+    .title-card{max-width:94vw;}
+    .vignette{background:linear-gradient(180deg, rgba(3,6,15,.30) 0%, rgba(3,6,15,.10) 35%, rgba(3,6,15,.85) 100%);}
+  }
+  @media (max-width: 640px){
+    .topbar{padding:12px 12px 0; gap:8px;}
+    .brand{padding:8px 12px; border-radius:13px; gap:9px;}
+    .brand .sub{display:none;}
+    .progress-wrap{padding:7px 12px; font-size:12px;}
+    .progress-track{width:74px;}
+    .timer-chip{padding:7px 12px; font-size:12.5px;}
+    #screenQuiz{
+      width:100%; max-width:100%;
+      padding:0 10px calc(10px + env(safe-area-inset-bottom,0px)) 10px;
+    }
+    .quiz-panel{border-radius:16px; padding:14px;}
+    .q-text{min-height:0;}
+    .answer{padding:11px 12px; gap:10px;}
+    .title-card{padding:22px 20px; border-radius:20px;}
+    .eyebrow{font-size:10px; letter-spacing:1.4px; padding:5px 11px;}
+    .q-termbar{font-size:10px; letter-spacing:1px;}
+  }
+  @media (max-height: 620px){
+    .q-text{min-height:0; font-size:14px;}
+    .answer{padding:9px 12px; font-size:12.8px;}
+    .quiz-panel{padding:13px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ ФОНОВОЕ ИЗОБРАЖЕНИЕ ═══════════ -->
+<div class="cyber-bg-container">
+    <div class="cyber-image" id="cyberImage"></div>
+</div>
+
+<!-- ═══════════ ВИДЕО-РЕАКЦИИ (welcome / success / oops) ═══════════ -->
+<div class="video-layer">
+  <video id="videoWelcome" autoplay muted loop playsinline preload="auto" class="active">
+    <source src="privet.mp4" type="video/mp4">
+  </video>
+  <video id="videoSuccess" muted playsinline preload="auto">
+    <source src="ura.mp4" type="video/mp4">
+  </video>
+  <video id="videoOops" muted playsinline preload="auto">
+    <source src="oops.mp4" type="video/mp4">
+  </video>
+</div>
+
+<div class="vignette"></div>
+
+<!-- ═══════════ ИНТЕРФЕЙС ═══════════ -->
+<div class="ui">
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div style="min-width:0">
+        <h1>КиберКвест · Миссия «Не спалить компьютер»</h1>
+        <div class="sub">Правила безопасного поведения · 6 класс</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="progress-wrap" id="progressWrap">
+        <span id="progressLabel">Вопрос 1 / 15</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="timer-chip" id="timerChip" aria-live="polite">
+        <span class="timer-ico">⏱</span>
+        <span id="timerText">10:00</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ТИТУЛЬНЫЙ ЭКРАН ═══════════ -->
+<div id="screenTitle">
+  <div class="title-card">
+    <div class="eyebrow">◈ КиберКвест · Миссия «Не спалить компьютер»</div>
+    <h2>
+      Правила безопасного поведения в кабинете информатики
+      <span>Викторина · 6 класс · 15 вопросов из 21 · 10 минут</span>
+    </h2>
+    <p>
+      Ты — оператор киберлаборатории. Тебе предстоит пройти 15 случайных испытаний
+      из банка вопросов по правилам безопасной работы за компьютером. В некоторых
+      заданиях нужно выбрать несколько правильных ответов. На каждый вопрос даётся
+      только одна попытка — отвечай внимательно!
+    </p>
+    <button class="btn" id="btnStart">Начать миссию →</button>
+  </div>
+</div>
+
+<!-- ═══════════ ЭКРАН ВИКТОРИНЫ ═══════════ -->
+<div id="screenQuiz">
+  <div class="quiz-panel">
+    <div class="q-termbar">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="mission">cyberquest://safety-protocol</span>
+    </div>
+    <div class="q-head">
+      <span class="q-count" id="qCount">Протокол 1</span>
+      <span class="q-badge" id="qBadge">Безопасность</span>
+    </div>
+    <p class="q-text" id="qText" aria-live="polite">Текст вопроса</p>
+    <div class="answers" id="answers"></div>
+    <div class="check-row" id="checkRow">
+      <div class="multi-hint" id="multiHint"></div>
+      <button class="btn-check" id="btnCheck" type="button" disabled>Проверить ответ</button>
+    </div>
+    <div class="msg" id="msg" role="status"><span class="ico">⚠</span><span id="msgText">Упс! Попробуй еще раз!</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ ФИНАЛЬНЫЙ ЭКРАН ═══════════ -->
+<div id="screenFinal">
+  <div class="final-card">
+    <div class="trophy">🏆</div>
+    <h2>Миссия выполнена</h2>
+    <p>Ты прошёл все испытания и собрал:</p>
+    <div class="score-line">
+      <span class="score-num" id="finalScore">0</span>
+      <span class="score-of">/ 10 баллов</span>
+    </div>
+    <div class="final-actions">
+      <button class="btn" id="btnRestart">Начало</button>
+    </div>
+  </div>
+</div>
+
+<div id="bgWarning">⚠ fon1.png не найден рядом с HTML. Положи файл в ту же папку или укажи путь вручную.</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════ */
+/* ЗАГРУЗКА ФОНА fon1.png С АВТОПОИСКОМ ПО ПУТЯМ          */
+/* ═══════════════════════════════════════════════════════ */
+(function(){
+  const candidates = [
+    'fon1.png',
+    './fon1.png',
+    'img/fon1.png',
+    'images/fon1.png',
+    'assets/fon1.png',
+    'фон1.png',
+    './фон1.png',
+    'fon1.PNG',
+    'fon1.jpg'
+  ];
+  const bg = document.getElementById('cyberImage');
+  const warn = document.getElementById('bgWarning');
+
+  function tryLoad(i){
+    if(i >= candidates.length){
+      console.warn('⚠ fon1.png НЕ НАЙДЕН. Проверьте, что файл лежит рядом с HTML и называется точно fon1.png.');
+      if(warn) warn.classList.add('show');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      bg.style.backgroundImage = 'url("' + candidates[i] + '")';
+      bg.style.backgroundSize = 'cover';
+      bg.style.backgroundPosition = 'center';
+      bg.style.backgroundRepeat = 'no-repeat';
+      if(warn) warn.classList.remove('show');
+      console.log('✅ Фон загружен:', candidates[i]);
+    };
+    img.onerror = () => tryLoad(i + 1);
+    img.src = candidates[i];
+  }
+  tryLoad(0);
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==================== БАНК ВОПРОСОВ (21) ==================== */
+  /* Ответы и correctIndexes не изменены. Уточнены только формулировки вопросов. */
+  const RAW_QUESTIONS = [
+    { question:"Что нужно сделать, если вы обнаружили неполадку в работе компьютера?",
+      answers:["Прекратить работу и сообщить учителю","Выбежать в коридор и громко оповестить всех","Выключить компьютер","Не обращать на неё внимания"],
+      correctIndexes:[0], multi:false },
+
+    { question:"Чего нельзя делать в кабинете информатики?",
+      answers:["Убирать провода, лежащие не на месте","Бегать по кабинету","Сидеть на учебном месте, когда вошёл посторонний","Сообщать учителю о поломках оборудования","Работать с программами и документами"],
+      correctIndexes:[0,1,2], multi:true },
+
+    { question:"Почему расстояние от глаз до экрана монитора должно быть не менее 50–70 см?",
+      answers:["Чтобы не утомлять глаза","Из-за электромагнитного излучения","Из-за радиоактивного излучения","Чтобы не искривить позвоночник","На этом расстоянии лучше всего видно"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что нужно сделать, если прозвенел звонок на урок?",
+      answers:["Дождаться учителя и войти с его разрешения","Если учитель в кабинете, то зайти и сесть","Ни в коем случае не входить в кабинет","Войти в кабинет и занять своё место"],
+      correctIndexes:[0,1,2], multi:true },
+
+    { question:"Выберите верное утверждение.",
+      answers:["На принтере в кабинете информатики учащийся может печатать только нужные материалы для урока","Если вы чувствуете себя нездоровым — сообщите учителю","Работать на клавиатуре и с мышью необходимо чистыми, сухими руками","На клавиатуру можно положить только необходимые для урока принадлежности"],
+      correctIndexes:[0,1,2], multi:true },
+
+    { question:"Какие правила нужно выполнять при работе за компьютером?",
+      answers:["Не кататься на креслах по кабинету","Не класть тетради и учебники на клавиатуру","Линия взгляда должна быть направлена в центр экрана","Не перезагружать компьютер без разрешения","Не работать вдвоём за одним компьютером"],
+      correctIndexes:[0,1,2,3], multi:true },
+
+    { question:"Что можно делать в кабинете информатики?",
+      answers:["Работать на компьютере с разрешения учителя","Пить воду только из своей бутылки в зоне ячеек для рюкзаков","Оставлять свои личные вещи после урока","Играть в компьютерные игры на перемене"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что нужно сделать прежде чем идти на урок, если урок информатики после столовой?",
+      answers:["Доесть всё до урока, вымыть и вытереть руки, не опоздав на урок","Спокойно и не торопясь доедать еду в столовой","Спрятать остатки еды в сумку, вытереть руки, бегом бежать на урок","Бросить всё в столовой и идти на урок"],
+      correctIndexes:[0], multi:false },
+
+    { question:"Что делать при пожаре в компьютерном классе?",
+      answers:["Под руководством учителя покинуть кабинет","Вызвать пожарную охрану","Выключить компьютер и выйти из кабинета","Быстро выбежать из кабинета"],
+      correctIndexes:[0], multi:false },
+
+    { question:"Выберите неверное утверждение.",
+      answers:["Чинить неисправный компьютер можно, только если ты понимаешь, что делаешь","Запрещается включать компьютер без разрешения учителя","Нельзя трогать провода в кабинете информатики","Не встать с учебных мест, когда в кабинет вошёл учитель/директор"],
+      correctIndexes:[0], multi:false },
+
+    { question:"Какое действие ученика в кабинете информатики является нарушением правил?",
+      answers:["Проверил работоспособность компьютера","Спросил разрешение войти","Включил компьютер по просьбе учителя","Сохранил свой документ, с которым работал"],
+      correctIndexes:[0], multi:false },
+
+    { question:"В каких случаях не следует выполнять работу на компьютере?",
+      answers:["Если компьютер выключен","Если плохо себя чувствуешь","Если не хочется её выполнять","Если не подготовился к работе"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Какие программы можно запускать на компьютере?",
+      answers:["Которые относятся к теме урока","Любые с разрешения учителя","Все, кроме программ с вирусами","Все, кроме игровых программ","Все, кроме программ из Интернета"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что делать, если компьютер, за которым вы обычно работаете, выключен?",
+      answers:["Сообщить учителю о проблеме","Включить компьютер","Выполнять работу вместе с кем-нибудь","Перейти за другой свободный компьютер"],
+      correctIndexes:[0], multi:false },
+
+    { question:"Что может быть опасным для здоровья при работе в компьютерном классе?",
+      answers:["Излучение от мониторов","Электрический ток","Большая нагрузка на зрение","Повышенная нагрузка на суставы кистей","Излучение от батарей отопления"],
+      correctIndexes:[0,1,2,3], multi:true },
+
+    { question:"Почему нельзя входить в кабинет информатики в верхней одежде и грязной обуви?",
+      answers:["Можно испачкать пол и мебель","Пыль вредит здоровью учеников и учителя","Пыль и грязь засасываются в компьютеры","Уборщица не может часто убирать кабинет","Учитель не переносит неаккуратности"],
+      correctIndexes:[0,1,2], multi:true },
+
+    { question:"Что можно делать только с разрешения учителя?",
+      answers:["Включать и выключать компьютер","Брать со стола учителя задание","Работать на чужом компьютере","Списывать на флэш-диск свои работы","Проверять флэш-диски антивирусами"],
+      correctIndexes:[0,1,2,3], multi:true },
+
+    { question:"Что делать при появлении запаха гари, дыма или странного звука из компьютера?",
+      answers:["Сообщить учителю","Выключить компьютер","Продолжать работу","Перезагрузить компьютер","Попытаться устранить неисправность"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что необходимо сделать по окончании работы за компьютером?",
+      answers:["Закрыть все программы, открытые на компьютере","Опустить кресло в нижнее положение и задвинуть его под компьютерный стол","Просто встать и покинуть рабочее место","Отключить компьютер от электрической сети"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что делать, если не работает мышь или клавиатура?",
+      answers:["Сообщить учителю","Пересесть за другой компьютер","Выключить компьютер","Перезагрузить компьютер","Отсоединить и присоединить снова разъём устройства"],
+      correctIndexes:[0,1], multi:true },
+
+    { question:"Что запрещается делать ученику в компьютерном классе?",
+      answers:["Использовать наушники","Отсоединять и подсоединять устройства компьютера","Разбирать и ремонтировать компьютеры","Бегать по кабинету и кататься на креслах","Нажимать на клавиши"],
+      correctIndexes:[0,1,2,3], multi:true }
+  ];
+
+  const LETTERS = ["A","B","C","D","E","F"];
+
+  /* ==================== DOM ==================== */
+  const videoWelcome = document.getElementById("videoWelcome");
+  const videoSuccess = document.getElementById("videoSuccess");
+  const videoOops    = document.getElementById("videoOops");
+
+  const screenTitle = document.getElementById("screenTitle");
+  const screenQuiz  = document.getElementById("screenQuiz");
+  const screenFinal = document.getElementById("screenFinal");
+
+  const btnStart   = document.getElementById("btnStart");
+  const btnRestart = document.getElementById("btnRestart");
+  const btnCheck   = document.getElementById("btnCheck");
+  const checkRow   = document.getElementById("checkRow");
+  const multiHint  = document.getElementById("multiHint");
+
+  const qCountEl = document.getElementById("qCount");
+  const qBadgeEl = document.getElementById("qBadge");
+  const qTextEl  = document.getElementById("qText");
+  const answersEl= document.getElementById("answers");
+  const msgEl    = document.getElementById("msg");
+  const msgTextEl= document.getElementById("msgText");
+
+  const progressWrap  = document.getElementById("progressWrap");
+  const progressLabel = document.getElementById("progressLabel");
+  const progressFill  = document.getElementById("progressFill");
+
+  const timerChip    = document.getElementById("timerChip");
+  const timerTextEl  = document.getElementById("timerText");
+
+  const finalScoreEl = document.getElementById("finalScore");
+
+  /* ==================== СОСТОЯНИЕ ==================== */
+  const QUESTIONS_PER_GAME = 15;
+  const FINAL_SCALE = 10;
+  const TIME_LIMIT_SECONDS = 10 * 60;
+
+  let questions = [];
+  let currentIndex = 0;
+  let score = 0;
+  let isLocked = false;
+  let reactionTimer = null;
+  let gameActive = false;
+  let answered = false;
+  let sessionToken = 0;
+  let timerToken = 0;
+
+  let currentMulti = false;
+  let selected = new Set();
+
+  let timeLeft = TIME_LIMIT_SECONDS;
+  let timerInterval = null;
+  let timerEndTime = 0;
+
+  /* ==================== УТИЛИТЫ ==================== */
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      const t = a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  function prepareQuestions(){
+    const bank = shuffle(RAW_QUESTIONS).slice(0, QUESTIONS_PER_GAME);
+
+    return bank.map(q=>{
+      const correctSet = new Set(q.correctIndexes);
+
+      const pairs = q.answers.map((text, i)=>({
+        text,
+        isCorrect: correctSet.has(i)
+      }));
+
+      const mixed = shuffle(pairs);
+
+      const correctIndexes = [];
+      mixed.forEach((p, i)=>{ if(p.isCorrect) correctIndexes.push(i); });
+
+      const isMulti = !!q.multi || correctIndexes.length > 1;
+
+      return {
+        question: q.question,
+        answers: mixed.map(p=>p.text),
+        correctIndexes,
+        multi: isMulti
+      };
+    });
+  }
+
+  function clearReactionTimer(){
+    if(reactionTimer !== null){
+      clearTimeout(reactionTimer);
+      reactionTimer = null;
+    }
+  }
+
+  /* ==================== ВИДЕО-ФУНКЦИИ ==================== */
+  function hideOverlayVideos(){
+    videoSuccess.classList.remove("active");
+    videoOops.classList.remove("active");
+    try{ videoSuccess.pause(); videoSuccess.currentTime = 0; }catch(e){}
+    try{ videoOops.pause(); videoOops.currentTime = 0; }catch(e){}
+  }
+
+  function hideAllVideos(){
+    [videoWelcome, videoSuccess, videoOops].forEach(v=>{
+      v.classList.remove("active");
+      try{ v.pause(); v.currentTime = 0; }catch(e){}
+    });
+  }
+
+  function showWelcomeVideo(){
+    hideAllVideos();
+    videoWelcome.classList.add("active");
+    try{ videoWelcome.play().catch(()=>{}); }catch(e){}
+  }
+
+  /* ==================== ТАЙМЕР ==================== */
+  function formatTime(sec){
+    if(sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  }
+
+  function updateTimerDisplay(){
+    timerTextEl.textContent = formatTime(timeLeft);
+    timerChip.classList.toggle("warning", timeLeft <= 60 && timeLeft > 10);
+    timerChip.classList.toggle("critical", timeLeft <= 10);
+  }
+
+  function stopTimer(){
+    if(timerInterval !== null){
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    timerToken++;
+  }
+
+  function startTimer(){
+    stopTimer();
+    timeLeft = TIME_LIMIT_SECONDS;
+    timerEndTime = Date.now() + TIME_LIMIT_SECONDS * 1000;
+    updateTimerDisplay();
+    timerChip.classList.add("show");
+    timerChip.classList.remove("warning","critical");
+
+    const myTimer = timerToken;
+    timerInterval = setInterval(()=>{
+      if(myTimer !== timerToken) return;
+      if(!gameActive) return;
+
+      timeLeft = Math.max(0, Math.round((timerEndTime - Date.now()) / 1000));
+      updateTimerDisplay();
+
+      if(timeLeft <= 0){
+        stopTimer();
+        finishGame();
+      }
+    }, 250);
+  }
+
+  /* ==================== ОТРИСОВКА ВОПРОСА ==================== */
+  function renderQuestion(){
+    clearReactionTimer();
+    hideOverlayVideos();
+
+    const q = questions[currentIndex];
+
+    currentMulti = !!q.multi;
+    selected = new Set();
+
+    qCountEl.textContent = "Протокол " + (currentIndex+1);
+    qTextEl.textContent = q.question;
+
+    qBadgeEl.textContent = currentMulti ? "Мультивыбор" : "Один ответ";
+    qBadgeEl.classList.toggle("multi", currentMulti);
+
+    progressLabel.textContent = "Вопрос " + (currentIndex+1) + " / " + QUESTIONS_PER_GAME;
+    progressFill.style.width = ((currentIndex+1)/QUESTIONS_PER_GAME*100) + "%";
+    progressWrap.classList.add("show");
+
+    msgEl.classList.remove("show","ok");
+    checkRow.classList.toggle("show", currentMulti);
+    multiHint.innerHTML = "";
+    btnCheck.disabled = true;
+
+    answersEl.innerHTML = "";
+    q.answers.forEach((text, idx)=>{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "answer" + (currentMulti ? " multi-mode" : "");
+      b.dataset.index = idx;
+
+      const keyEl = document.createElement("span");
+      keyEl.className = "key";
+      if(!currentMulti){
+        keyEl.textContent = LETTERS[idx] || (idx+1);
+      }
+      b.appendChild(keyEl);
+
+      const textEl = document.createElement("span");
+      textEl.className = "ans-text";
+      textEl.textContent = text;
+      b.appendChild(textEl);
+
+      b.addEventListener("click", onAnswerClick);
+      answersEl.appendChild(b);
+    });
+
+    unlockInterface();
+    screenQuiz.classList.add("show");
+  }
+
+  function setAnswersDisabled(disabled){
+    const btns = answersEl.querySelectorAll(".answer");
+    btns.forEach(b=>{ b.disabled = disabled; });
+  }
+
+  function unlockInterface(){
+    isLocked = false;
+    answered = false;
+    setAnswersDisabled(false);
+    btnCheck.disabled = currentMulti ? selected.size === 0 : true;
+  }
+
+  function lockInterface(){
+    isLocked = true;
+    setAnswersDisabled(true);
+    btnCheck.disabled = true;
+  }
+
+  function updateMultiHint(){
+    if(!currentMulti){
+      multiHint.innerHTML = "";
+      return;
+    }
+    multiHint.innerHTML = "Выбрано: <b>" + selected.size + "</b>";
+  }
+
+  /* ==================== ОБРАБОТКА КЛИКА ==================== */
+  function onAnswerClick(e){
+    if(isLocked || answered || !gameActive) return;
+
+    const btn = e.currentTarget;
+    const idx = Number(btn.dataset.index);
+
+    if(currentMulti){
+      const keyEl = btn.querySelector(".key");
+      if(selected.has(idx)){
+        selected.delete(idx);
+        btn.classList.remove("selected");
+        keyEl.textContent = "";
+      }else{
+        selected.add(idx);
+        btn.classList.add("selected");
+        keyEl.textContent = "✓";
+      }
+      btnCheck.disabled = selected.size === 0;
+      updateMultiHint();
+      return;
+    }
+
+    answered = true;
+    lockInterface();
+
+    const q = questions[currentIndex];
+    if(q.correctIndexes.indexOf(idx) !== -1){
+      handleCorrectSingle(btn);
+    }else{
+      handleWrongSingle(btn);
+    }
+  }
+
+  /* ==================== ПРОВЕРКА МУЛЬТИВЫБОРА ==================== */
+  function onCheckClick(){
+    if(!currentMulti || isLocked || answered || !gameActive) return;
+    if(selected.size === 0) return;
+
+    answered = true;
+    lockInterface();
+
+    const q = questions[currentIndex];
+    const correctSet = new Set(q.correctIndexes);
+    const chosen = Array.from(selected);
+
+    const allCorrectChosen = chosen.every(i=>correctSet.has(i));
+    const allCorrectCovered = q.correctIndexes.every(i=>selected.has(i));
+
+    if(allCorrectChosen && allCorrectCovered){
+      chosen.forEach(i=>{
+        const b = answersEl.querySelector('.answer[data-index="'+i+'"]');
+        if(b){ b.classList.add("correct"); b.classList.remove("selected"); }
+      });
+      score += 1;
+      playReaction(videoSuccess, function(){
+        if(!gameActive) return;
+        nextQuestion();
+      });
+      return;
+    }
+
+    const chosenSet = new Set(chosen);
+    q.correctIndexes.forEach(i=>{
+      const b = answersEl.querySelector('.answer[data-index="'+i+'"]');
+      if(!b) return;
+      b.classList.remove("selected");
+      if(chosenSet.has(i)) b.classList.add("correct");
+      else b.classList.add("missed");
+    });
+    chosen.forEach(i=>{
+      if(correctSet.has(i)) return;
+      const b = answersEl.querySelector('.answer[data-index="'+i+'"]');
+      if(b){ b.classList.remove("selected"); b.classList.add("wrong"); }
+    });
+
+    const total = q.correctIndexes.length;
+    const got = chosen.filter(i=>correctSet.has(i)).length;
+
+    msgEl.classList.remove("ok");
+    msgTextEl.textContent = "Упс! Верно " + got + " из " + total + ". Правильные ответы подсвечены. Переход к следующему вопросу...";
+    msgEl.classList.add("show");
+
+    playReaction(videoOops, function(){
+      if(!gameActive) return;
+      nextQuestion();
+    });
+  }
+
+  function handleCorrectSingle(btn){
+    btn.classList.add("correct");
+    score += 1;
+    playReaction(videoSuccess, function(){
+      if(!gameActive) return;
+      nextQuestion();
+    });
+  }
+
+  function handleWrongSingle(btn){
+    btn.classList.add("wrong");
+
+    const q = questions[currentIndex];
+    q.correctIndexes.forEach(i=>{
+      const b = answersEl.querySelector('.answer[data-index="'+i+'"]');
+      if(b) b.classList.add("correct");
+    });
+
+    msgEl.classList.remove("ok");
+    msgTextEl.textContent = "Упс! Правильный ответ подсвечен. Переход к следующему вопросу...";
+    msgEl.classList.add("show");
+
+    playReaction(videoOops, function(){
+      if(!gameActive) return;
+      nextQuestion();
+    });
+  }
+
+  /* ==================== ВИДЕО РЕАКЦИЙ ==================== */
+  function playReaction(videoEl, onDone){
+    const mySession = sessionToken;
+    clearReactionTimer();
+
+    hideAllVideos();
+    videoEl.classList.add("active");
+
+    let finished = false;
+    const finish = ()=>{
+      if(finished) return;
+      finished = true;
+      clearReactionTimer();
+      videoEl.removeEventListener("ended", finish);
+      if(mySession !== sessionToken) return;
+
+      videoEl.classList.remove("active");
+      try{ videoEl.pause(); videoEl.currentTime = 0; }catch(e){}
+      if(typeof onDone === "function") onDone();
+    };
+
+    videoEl.addEventListener("ended", finish, { once:true });
+    reactionTimer = setTimeout(finish, 5000);
+
+    try{
+      videoEl.currentTime = 0;
+      const p = videoEl.play();
+      if(p && typeof p.catch === "function"){
+        p.catch(()=>{ finish(); });
+      }
+    }catch(err){
+      finish();
+    }
+
+    videoEl.onerror = ()=>{ finish(); };
+  }
+
+  /* ==================== ПЕРЕХОД ==================== */
+  function nextQuestion(){
+    if(!gameActive) return;
+
+    currentIndex += 1;
+
+    if(currentIndex >= QUESTIONS_PER_GAME){
+      finishGame();
+      return;
+    }
+
+    sessionToken++;
+    answered = false;
+    isLocked = false;
+
+    renderQuestion();
+  }
+
+  /* ==================== ФИНАЛ ==================== */
+  function finishGame(){
+    gameActive = false;
+    answered = false;
+    isLocked = false;
+    clearReactionTimer();
+    stopTimer();
+    hideAllVideos();
+
+    screenQuiz.classList.remove("show");
+    progressWrap.classList.remove("show");
+    timerChip.classList.remove("show","warning","critical");
+
+    const scaled = Math.floor((score / QUESTIONS_PER_GAME) * FINAL_SCALE);
+    finalScoreEl.textContent = Math.max(0, scaled);
+
+    screenFinal.classList.add("show");
+  }
+
+  /* ==================== СТАРТ / РЕСТАРТ ==================== */
+  function startGame(){
+    sessionToken++;
+    clearReactionTimer();
+    stopTimer();
+
+    gameActive = false;
+
+    score = 0;
+    currentIndex = 0;
+    isLocked = false;
+    answered = false;
+    currentMulti = false;
+    selected = new Set();
+
+    hideAllVideos();        /* welcome НЕ включаем — виден fon1.png */
+
+    questions = prepareQuestions();
+
+    screenFinal.classList.remove("show");
+    screenTitle.classList.add("hidden");
+    screenQuiz.classList.add("show");
+
+    progressWrap.classList.add("show");
+    timerChip.classList.remove("warning","critical");
+
+    answersEl.innerHTML = "";
+    msgEl.classList.remove("show","ok");
+    checkRow.classList.remove("show");
+    multiHint.innerHTML = "";
+
+    gameActive = true;
+    renderQuestion();
+    startTimer();
+  }
+
+  function restartGame(){
+    sessionToken++;
+    clearReactionTimer();
+    stopTimer();
+    gameActive = false;
+    answered = false;
+    isLocked = false;
+    currentMulti = false;
+    selected = new Set();
+
+    screenFinal.classList.remove("show");
+    screenQuiz.classList.remove("show");
+    progressWrap.classList.remove("show");
+    timerChip.classList.remove("show","warning","critical");
+    msgEl.classList.remove("show","ok");
+    checkRow.classList.remove("show");
+
+    showWelcomeVideo();
+    screenTitle.classList.remove("hidden");
+  }
+
+  /* ==================== ГОРЯЧИЕ КЛАВИШИ ==================== */
+  function onKeyDown(e){
+    if(!gameActive || isLocked || answered) return;
+    if(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+
+    if(currentMulti && (e.key === "Enter" || e.key === " ")){
+      e.preventDefault();
+      if(!btnCheck.disabled) onCheckClick();
+      return;
+    }
+
+    const n = parseInt(e.key, 10);
+    if(!isNaN(n) && n >= 1 && n <= 5){
+      const btn = answersEl.querySelector('.answer[data-index="' + (n-1) + '"]');
+      if(btn && !btn.disabled){
+        e.preventDefault();
+        btn.click();
+      }
+    }
+  }
+
+  /* ==================== СОБЫТИЯ ==================== */
+  btnStart.addEventListener("click", startGame);
+  btnRestart.addEventListener("click", restartGame);
+  btnCheck.addEventListener("click", onCheckClick);
+  document.addEventListener("keydown", onKeyDown);
+
+  function kickWelcome(){
+    const p = videoWelcome.play();
+    if(p && typeof p.catch === "function") p.catch(()=>{});
+  }
+  document.addEventListener("pointerdown", kickWelcome, { once:true });
+
+  kickWelcome();
+
+  window.addEventListener("pagehide", stopTimer);
+  window.addEventListener("beforeunload", stopTimer);
+
+})();
+</script>
+
+</body>
+</html>
